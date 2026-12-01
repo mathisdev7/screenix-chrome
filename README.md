@@ -16,6 +16,7 @@
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/screenix-for-chrome/daodleelbenbcdllpfecilgeldnncemp"><img src="https://img.shields.io/chrome-web-store/v/daodleelbenbcdllpfecilgeldnncemp?label=Chrome%20Web%20Store" alt="Chrome Web Store version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/mathisdev7/screenix-chrome" alt="AGPL-3.0 license"></a>
+  <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives"></a>
 </p>
 
 <p align="center">
