@@ -5,6 +5,7 @@ import { TimeMap } from "@/render/timeMap";
 import type { ProjectMedia } from "@/render/projectMedia";
 import { CUSTOM_WALLPAPER, CUSTOM_WALLPAPER_ASSET_KEY } from "@/render/wallpapers";
 import { putAsset } from "@/shared/db";
+import type { TranscriptWord } from "@/shared/captions";
 import type { ZoomClip } from "@/shared/settings";
 import type { ProjectId, ProjectShare } from "@/shared/types";
 import { ExportDialog } from "../components/ExportDialog";
@@ -13,6 +14,7 @@ import { ShareDialog } from "../components/ShareDialog";
 import { PreviewPane } from "../components/preview/PreviewPane";
 import { AudioPanel } from "../components/sidebar/AudioPanel";
 import { BackgroundPanel } from "../components/sidebar/BackgroundPanel";
+import { CaptionsPanel } from "../components/sidebar/CaptionsPanel";
 import { BrowserPanel } from "../components/sidebar/BrowserPanel";
 import { CameraPanel } from "../components/sidebar/CameraPanel";
 import { CursorPanel } from "../components/sidebar/CursorPanel";
@@ -21,6 +23,7 @@ import { Sidebar, type SidebarTab } from "../components/sidebar/Sidebar";
 import { RatioMenu } from "../components/timeline/RatioMenu";
 import { Timeline } from "../components/timeline/Timeline";
 import { TopBar } from "../components/TopBar";
+import { useCaptionGenerator } from "../hooks/useCaptionGenerator";
 import { useEditorSettings } from "../hooks/useEditorSettings";
 import { useEditorShortcuts } from "../hooks/useEditorShortcuts";
 import { useCameraImport } from "../hooks/useCameraImport";
@@ -50,7 +53,7 @@ function Editor({ media, onHome }: { media: ProjectMedia; onHome: () => void }) 
     [media.pointer, media.project.duration],
   );
   const { settings, update, undo, redo, canUndo, canRedo } = useEditorSettings(project, createAutoZoom);
-  const { inputs, reloadWallpaper } = useSceneInputs(media, settings);
+  const { inputs, captions, reloadWallpaper } = useSceneInputs(media, settings);
   const { theme, toggleTheme } = useTheme();
   const { license, loading: licenseLoading } = useLicense();
   const licensed = licenseLoading || license !== null;
@@ -95,6 +98,8 @@ function Editor({ media, onHome }: { media: ProjectMedia; onHome: () => void }) 
     selectZoom(null);
   };
   useAudioPlayback(clock, media.audio, settings.audio, clicks);
+  const showCaptions = useCallback((transcript: TranscriptWord[]) => update({ transcript, captions: { enabled: true } }), [update]);
+  const captionGenerator = useCaptionGenerator(media.audio, showCaptions);
   const [exportOpen, setExportOpen] = useState(false);
   const [shareDialog, setShareDialog] = useState<{ mode: "share" } | { mode: "manage"; share: ProjectShare } | null>(null);
   useEditorShortcuts(clock, undo, redo);
@@ -140,6 +145,17 @@ function Editor({ media, onHome }: { media: ProjectMedia; onHome: () => void }) 
         );
       case "audio":
         return <AudioPanel tracks={media.audio} audio={settings.audio} hasClicks={hasClicks} onChange={update} />;
+      case "captions":
+        return (
+          <CaptionsPanel
+            generator={captionGenerator}
+            captions={settings.captions}
+            words={settings.transcript}
+            lines={captions?.lines ?? []}
+            clock={clock}
+            onChange={update}
+          />
+        );
       case "background":
         return <BackgroundPanel background={settings.background} onChange={update} onUploadWallpaper={(file) => void uploadWallpaper(file)} />;
       case "browser":

@@ -2,6 +2,7 @@ import type { EditorSettings } from "@/shared/settings";
 import { BackgroundLayer } from "./background";
 import { BrowserBarPainter, type BrowserPages } from "./browserBar";
 import { paintCameraBubble } from "./cameraBubble";
+import type { CaptionLayer } from "./captions/captionLayer";
 import { drawClickEffects } from "./cursor/clickEffects";
 import { CursorPainter } from "./cursor/cursorPainter";
 import { cursorStateAt } from "./cursor/cursorState";
@@ -27,6 +28,7 @@ export interface SceneInputs {
   zoomSprites?: CursorSprites | null;
   wallpaper: ImageBitmap | null;
   browser?: BrowserPages;
+  captions?: CaptionLayer | null;
 }
 
 function applyZoom(ctx: Context2D, video: Rect, { scale, centerX, centerY }: ZoomView) {
@@ -112,6 +114,7 @@ export class Compositor {
     ctx.restore();
 
     if (camera && settings.camera.enabled) paintCameraBubble(ctx, output, settings.camera, camera);
+    if (settings.captions.enabled) this.inputs.captions?.paint(ctx, output, time);
     ctx.restore();
   }
 

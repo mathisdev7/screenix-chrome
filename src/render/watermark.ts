@@ -1,10 +1,9 @@
-import interUrl from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import { loadRenderFont, renderFont } from "./font";
 import type { Size } from "./geometry";
 
 type Context2D = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
 
 const TEXT = "Made with screenix.studio";
-const FONT_FAMILY = "Screenix Watermark";
 const FONT_WEIGHT = 600;
 const FONT_SIZE_RATIO = 0.045;
 const MAX_WIDTH_RATIO = 0.6;
@@ -12,22 +11,8 @@ const BOTTOM_MARGIN_RATIO = 0.05;
 const TEXT_COLOR = "rgba(255, 255, 255, 0.92)";
 const SHADOW_COLOR = "rgba(0, 0, 0, 0.5)";
 
-function fontSet(): FontFaceSet {
-  return typeof document === "undefined" ? (self as unknown as { fonts: FontFaceSet }).fonts : document.fonts;
-}
-
-let fontPromise: Promise<void> | null = null;
-
-function loadFont(): Promise<void> {
-  fontPromise ??= new FontFace(FONT_FAMILY, `url(${interUrl})`, { weight: "100 900" })
-    .load()
-    .then((font) => void fontSet().add(font))
-    .catch(() => undefined);
-  return fontPromise;
-}
-
 function fontFor(size: number): string {
-  return `${FONT_WEIGHT} ${size}px "${FONT_FAMILY}", "Inter Variable", Inter, system-ui, sans-serif`;
+  return renderFont(FONT_WEIGHT, size);
 }
 
 export class Watermark {
@@ -71,7 +56,7 @@ export class Watermark {
 }
 
 export async function loadWatermark(): Promise<Watermark> {
-  await loadFont();
+  await loadRenderFont();
   return new Watermark();
 }
 

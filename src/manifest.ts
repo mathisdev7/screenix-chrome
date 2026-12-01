@@ -28,6 +28,7 @@ export function createManifest(): chrome.runtime.ManifestV3 {
     background: { service_worker: "background.js", type: "module" },
     permissions: ["alarms", "debugger", "downloads", "offscreen", "scripting", "storage", "tabCapture", "tabs", "unlimitedStorage"],
     host_permissions: ["<all_urls>"],
+    content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
     commands: {
       "toggle-recording": {
         suggested_key: { default: "Alt+Shift+R" },

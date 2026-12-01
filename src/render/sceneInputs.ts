@@ -1,9 +1,11 @@
 import type { CropRect, EditorSettings, ZoomClip } from "@/shared/settings";
 import { BrowserPages } from "./browserBar";
+import { CaptionLayer } from "./captions/captionLayer";
 import type { SceneInputs } from "./compositor";
 import { loadCursorSprites } from "./cursor/theme";
 import { buildCursorTimeline, type TimelinePoint } from "./cursor/timeline";
-import { visibleArea, type Size } from "./geometry";
+import { loadRenderFont } from "./font";
+import { outputAspect, visibleArea, type Size } from "./geometry";
 import type { ProjectMedia } from "./projectMedia";
 import { loadWallpaper } from "./wallpapers";
 import { FollowTimeline } from "./zoom/followTimeline";
@@ -31,11 +33,13 @@ export async function loadSceneInputs(media: ProjectMedia, settings: EditorSetti
     loadCursorSprites(settings.cursor.theme),
     background.kind === "image" ? loadWallpaper(background.wallpaper, media.project.id).catch(() => null) : null,
     BrowserPages.load(media.project.pages ?? []),
+    loadRenderFont(),
   ]);
   const { duration } = media.project;
   const timeline = buildCursorTimeline(media.pointer, settings.cursor.speed);
   const points = toCropSpace(timeline.raw, settings.crop);
   const follow = buildFollow(points, visibleSize(settings, media.source), duration);
   const zoom = buildZoom(settings.zoom, points, follow, duration);
-  return { settings, source: media.source, timeline, zoom, follow, sprites, wallpaper, browser: pages.withUrls(settings.pageUrls) };
+  const captions = CaptionLayer.build(settings.transcript, settings.captions, outputAspect(settings, media.source));
+  return { settings, source: media.source, timeline, zoom, follow, sprites, wallpaper, browser: pages.withUrls(settings.pageUrls), captions };
 }

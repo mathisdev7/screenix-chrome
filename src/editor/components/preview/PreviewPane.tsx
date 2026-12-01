@@ -16,6 +16,7 @@ function uncroppedInputs(inputs: SceneInputs): SceneInputs {
     ...inputs,
     zoom: ZoomTimeline.empty,
     follow: null,
+    captions: null,
     settings: {
       ...settings,
       crop: FULL_CROP,

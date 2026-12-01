@@ -1,3 +1,4 @@
+import { DEFAULT_CAPTION_SETTINGS, type CaptionSettings, type TranscriptWord } from "./captions";
 import { DEFAULT_CURSOR_THEME, normalizeCursorTheme, type CursorThemeId } from "./cursorThemes";
 
 export type ClickEffectStyle = "none" | "ripple" | "highlight" | "halo" | "burst";
@@ -111,6 +112,8 @@ export interface EditorSettings {
   cuts: CutClip[];
   zoom: ZoomClip[];
   pageUrls: Record<string, string>;
+  captions: CaptionSettings;
+  transcript: TranscriptWord[];
 }
 
 export const DEFAULT_CURSOR_SETTINGS: CursorSettings = {
@@ -180,6 +183,8 @@ export function createDefaultSettings(): EditorSettings {
     cuts: [],
     zoom: [],
     pageUrls: {},
+    captions: { ...DEFAULT_CAPTION_SETTINGS },
+    transcript: [],
   };
 }
 
@@ -197,6 +202,8 @@ export function withDefaults(settings: Partial<EditorSettings> | null | undefine
     cuts: Array.isArray(settings?.cuts) ? settings.cuts : defaults.cuts,
     zoom: Array.isArray(settings?.zoom) ? settings.zoom : defaults.zoom,
     pageUrls: { ...settings?.pageUrls },
+    captions: { ...defaults.captions, ...settings?.captions },
+    transcript: Array.isArray(settings?.transcript) ? settings.transcript : defaults.transcript,
   };
 }
 
@@ -212,6 +219,8 @@ export interface SettingsPatch {
   cuts?: CutClip[];
   zoom?: ZoomClip[];
   pageUrls?: Record<string, string>;
+  captions?: Partial<CaptionSettings>;
+  transcript?: TranscriptWord[];
 }
 
 export function applySettingsPatch(settings: EditorSettings, patch: SettingsPatch): EditorSettings {
@@ -227,5 +236,7 @@ export function applySettingsPatch(settings: EditorSettings, patch: SettingsPatc
     cuts: patch.cuts ?? settings.cuts,
     zoom: patch.zoom ?? settings.zoom,
     pageUrls: patch.pageUrls ?? settings.pageUrls,
+    captions: patch.captions ? { ...settings.captions, ...patch.captions } : settings.captions,
+    transcript: patch.transcript ?? settings.transcript,
   };
 }

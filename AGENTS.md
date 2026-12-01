@@ -13,7 +13,7 @@ Screenix for Chrome is a Manifest V3 extension that records browser tabs without
 
 ## Stack
 
-Bun, Vite 7, React 19, TypeScript (strict), Tailwind v4, `@base-ui/react`, `@tabler/icons-react`, `mp4-muxer`, `webm-muxer`, Inter via `@fontsource-variable/inter`.
+Bun, Vite 7, React 19, TypeScript (strict), Tailwind v4, `@base-ui/react`, `@tabler/icons-react`, `mp4-muxer`, `webm-muxer`, `@huggingface/transformers` (pinned, see Captions), Inter via `@fontsource-variable/inter`.
 
 Two Vite builds:
 - `vite.config.ts` builds the extension pages (`editor.html`, `popup.html`, `recorder.html`, setup and permission pages) and the module service worker `background.js`.
@@ -32,10 +32,11 @@ Load `dist/` with **Load unpacked** on `chrome://extensions` and press reload on
 | `src/content/` | Content scripts: pointer tracker, countdown overlay, camera bubble and the license bridge for the website's purchase page. |
 | `src/offscreen/` | Offscreen document `recorder.html`: microphone, camera and tab audio capture, and the Instant render worker host. |
 | `src/shared/` | Types, settings and defaults (`settings.ts`), IndexedDB layer (`db.ts`), messages, capture settings, license handling. |
-| `src/render/` | Drawing: `compositor.ts` draws one output frame (preview, export and Instant all use it), `cursor/` (spring timeline, effects, themes), `zoom/`, `geometry.ts`, `timeMap.ts`, `frameSequence.ts`, browser bar, camera bubble, watermark. |
+| `src/render/` | Drawing: `compositor.ts` draws one output frame (preview, export and Instant all use it), `cursor/` (spring timeline, effects, themes), `zoom/`, `geometry.ts`, `timeMap.ts`, `frameSequence.ts`, browser bar, camera bubble, captions (`captions/`), watermark. |
 | `src/export/` | WebCodecs encoder (`encoder.ts`), frame-by-frame export (`exportVideo.ts`), audio mixing and encoding, muxing, share export options. |
+| `src/captions/` | Speech to text for captions: model list, audio windows, the transformers.js worker (`speechWorker.ts`) and its client (`speechEngine.ts`). |
 | `src/instant/` | Instant mode: renders and encodes the final video in a worker while recording. |
-| `src/editor/` | Editor UI: projects page, editor, sidebar tabs (Zoom, Cursor, Camera, Background, Browser, Audio), timeline (trim, zoom, speed and cut lanes), export, share and license dialogs, undo/redo. |
+| `src/editor/` | Editor UI: projects page, editor, sidebar tabs (Zoom, Cursor, Camera, Background, Browser, Audio, Captions), timeline (trim, zoom, speed and cut lanes), export, share and license dialogs, undo/redo. |
 | `src/popup/` | Toolbar popup. It must stay under Chrome's 600 px popup height. |
 | `src/share/` | Share-link uploads to Screenix hosted sharing. |
 | `e2e/` | End-to-end recording test and its test site. |
@@ -72,6 +73,7 @@ Load `dist/` with **Load unpacked** on `chrome://extensions` and press reload on
 - **Ratios without a background** follow the cursor (`src/render/zoom/followTimeline.ts`).
 - **Browser frame.** The browser UI is drawn, not recorded (`src/render/browserBar.ts`) from `project.pages`. The address hides the query string and hash unless "Show query and hash" is on, because they can hold tokens.
 - **Speed clips and cuts.** `src/render/timeMap.ts` turns trim, cuts and speed clips into the output timeline (`sourceAt`, `outputAt`, `rateAt`). Cursor and camera are always drawn at recording time. Audio keeps its pitch (WSOLA in `src/export/timeStretch.ts`); ranges faster than 4× are silent.
+- **Captions.** The Captions tab transcribes the microphone track (tab audio if there is no mic) on the device with Whisper through transformers.js in a worker. The user downloads a model first (Accurate: Whisper Small, about 586 MB, the default; Fast: Whisper Base, about 206 MB) from huggingface.co into the Cache API; only the ONNX runtime (`.wasm`, about 22 MB) ships in the extension, which is why the manifest allows `'wasm-unsafe-eval'`. It tries WebGPU and falls back to WASM. `@huggingface/transformers` is pinned to 3.8.1: 4.x returns word times about 0.3 s late. "Names and terms" is sent to Whisper as a prompt (`<|startofprev|>` tokens before the start tokens, passed as `decoder_input_ids`), and the echoed prompt is removed from the result. Audio goes in as windows of at most 28 s cut at quiet points (`speechWindows.ts`), and a word that starts in silence is moved to where its sound begins (`wordOnsets.ts`). The transcript (`settings.transcript`, words with recording times) and the style (`settings.captions`) are editor settings, so they undo and save like the rest. `src/render/captions/` lays the words out into lines and a timeline once per change (reference height 1080), and `CaptionLayer` paints them through the compositor, so preview and export match. Instant recordings have no captions.
 - **Microphone, camera and tab audio.** Choices are in `chrome.storage.local` (`src/shared/captureSettings.ts`). Mic and camera need a one-time grant on `permissions.html`, because the offscreen document can't show prompts. The mic is opened raw (no echo cancellation, noise suppression or auto gain), with the user's gain applied to the samples. Tab audio only works for the tab the recording starts on.
 - **Camera bubble on the page.** `camera.html` is web-accessible (with a dynamic URL) and only opens the camera with a per-recording token in `chrome.storage.session`, so websites can't frame it to turn on the camera.
 - **Instant mode** renders 60 fps output about 2 s behind live in a worker (`src/instant/liveRender.ts`), skips duplicate frames (at least 10 fps), drops to 30 fps while it falls behind (`Cadence`), and zooms on clicks with `LiveZoom`. `LiveCursorTimeline` must stay equivalent to `buildCursorTimeline`; the tests compare them. Encoders are chosen by encoding a real test frame (`firstWorkingEncoder`), because `isConfigSupported` can say yes for an encoder that then fails. After Stop the Instant page shows a loader (the thumbnail comes into focus as progress grows) until the MP4 is ready; if the worker fails or its estimated time left is longer than the recording, the page cancels it and renders the MP4 itself (`useInstantTakeover`).

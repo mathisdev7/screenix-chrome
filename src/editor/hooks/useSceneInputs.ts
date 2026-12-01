@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BrowserPages } from "@/render/browserBar";
+import { CaptionLayer } from "@/render/captions/captionLayer";
 import type { SceneInputs } from "@/render/compositor";
 import { loadCursorSprites, type CursorSprites } from "@/render/cursor/theme";
 import { buildCursorTimeline } from "@/render/cursor/timeline";
+import { loadRenderFont } from "@/render/font";
+import { outputAspect } from "@/render/geometry";
 import type { ProjectMedia } from "@/render/projectMedia";
 import { buildFollow, buildZoom, toCropSpace, visibleSize } from "@/render/sceneInputs";
 import { loadWallpaper } from "@/render/wallpapers";
@@ -59,6 +62,20 @@ function useBrowserPages(media: ProjectMedia): BrowserPages {
   return pages;
 }
 
+function useRenderFont(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void loadRenderFont().then(() => {
+      if (active) setReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return ready;
+}
+
 export function useSceneInputs(media: ProjectMedia, settings: EditorSettings) {
   const sprites = useCursorSprites(settings.cursor.theme);
   const wallpaper = useWallpaperImage(media, settings);
@@ -79,9 +96,17 @@ export function useSceneInputs(media: ProjectMedia, settings: EditorSettings) {
   );
   const zoom = useMemo(() => buildZoom(settings.zoom, points, follow, duration), [settings.zoom, points, follow, duration]);
 
-  const inputs = useMemo((): SceneInputs | null => (
-    sprites ? { settings, source: media.source, timeline, zoom, follow, sprites, wallpaper: wallpaper.image, browser } : null
-  ), [settings, media.source, timeline, zoom, follow, sprites, wallpaper.image, browser]);
+  const fontReady = useRenderFont();
+  const aspect = outputAspect(settings, media.source);
+  const captions = useMemo(
+    () => (fontReady ? CaptionLayer.build(settings.transcript, settings.captions, aspect) : null),
+    [fontReady, settings.transcript, settings.captions, aspect],
+  );
 
-  return { inputs, reloadWallpaper: wallpaper.reload };
+  const inputs = useMemo((): SceneInputs | null => (
+    sprites ? { settings, source: media.source, timeline, zoom, follow, sprites, wallpaper: wallpaper.image, browser, captions } : null
+  ), [settings, media.source, timeline, zoom, follow, sprites, wallpaper.image, browser, captions]);
+
+  return { inputs, captions, reloadWallpaper: wallpaper.reload };
 }
+

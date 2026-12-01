@@ -1,8 +1,8 @@
-import { IconChevronsLeft, IconChevronsRight, IconMusic, IconPhoto, IconPointer, IconVideo, IconWorld, IconZoomIn, type Icon } from "@tabler/icons-react";
+import { IconChevronsLeft, IconChevronsRight, IconMusic, IconSubtitles, IconPhoto, IconPointer, IconVideo, IconWorld, IconZoomIn, type Icon } from "@tabler/icons-react";
 import clsx from "clsx";
 import { useState, type ReactNode } from "react";
 
-export type SidebarTab = "zoom" | "cursor" | "camera" | "background" | "browser" | "audio";
+export type SidebarTab = "zoom" | "cursor" | "camera" | "background" | "browser" | "audio" | "captions";
 
 const TABS: readonly { id: SidebarTab; label: string; icon: Icon }[] = [
   { id: "zoom", label: "Zoom", icon: IconZoomIn },
@@ -11,6 +11,7 @@ const TABS: readonly { id: SidebarTab; label: string; icon: Icon }[] = [
   { id: "background", label: "Background", icon: IconPhoto },
   { id: "browser", label: "Browser", icon: IconWorld },
   { id: "audio", label: "Audio", icon: IconMusic },
+  { id: "captions", label: "Captions", icon: IconSubtitles },
 ];
 
 export function Sidebar({ activeTab, onTabChange, renderPanel }: {
@@ -50,7 +51,7 @@ export function Sidebar({ activeTab, onTabChange, renderPanel }: {
             <IconChevronsLeft size={15} stroke={1.8} />
           </button>
         </div>
-        <div role="tablist" className="mt-2 grid grid-cols-6 gap-0.5 rounded-lg bg-surface-1 p-1">
+        <div role="tablist" className="mt-2 grid grid-cols-[repeat(7,auto)] gap-0.5 rounded-lg bg-surface-1 p-1">
           {TABS.map(({ id, label, icon: TabIcon }) => (
             <button
               key={id}

@@ -11,6 +11,9 @@ Portions of this software are licensed as follows:
 - Third-party components, including the cursor artwork in `public/cursors/`,
   are licensed under the original license provided by their owner. See the
   NOTICE and LICENSE files next to them.
+- The captions feature bundles Transformers.js (Apache-2.0, Hugging Face) and
+  ONNX Runtime Web (MIT, Microsoft). The Whisper speech models (MIT, OpenAI)
+  are downloaded by the user and are not part of this repository.
 - All other content not mentioned above is available under the AGPLv3 license
   in `LICENSE`.
 
