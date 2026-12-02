@@ -10,6 +10,7 @@ import { cameraBubbleOf, readCaptureSettings, separateMediaSettings, writeCaptur
 import { readCameraBubbleStyle } from "@/shared/cameraBubbleStyle";
 import { cameraPageUrl, issueCameraPageToken, revokeCameraPageToken } from "@/shared/cameraPage";
 import { COUNTDOWN_PORT_NAME, type CountdownCamera } from "@/shared/countdown";
+import { reportFunnelStep } from "@/shared/funnel";
 import { readInstantStatus, writeInstantStatus } from "@/shared/instant";
 import { activateLicenseKey, LicenseActivationError, readLicense, refreshLicense } from "@/shared/license";
 import { SCREENIX_ORIGIN } from "@/shared/screenixOrigin";
@@ -117,6 +118,7 @@ async function stopRecording() {
     await setStatus({ state: "idle" });
     throw error;
   });
+  void reportFunnelStep("extension_recorded");
   if (!finished.isInstant) {
     await setStatus({ state: "idle" });
     await chrome.tabs.create({ url: chrome.runtime.getURL(`editor.html?project=${project.id}`) });
@@ -189,7 +191,8 @@ async function handleRequest(request: BackgroundRequest, sender: chrome.runtime.
 
 void setStatus({ state: "idle" });
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === chrome.runtime.OnInstalledReason.INSTALL) void reportFunnelStep("extension_installed");
   void chrome.alarms.create(LICENSE_REFRESH_ALARM, { delayInMinutes: 1, periodInMinutes: LICENSE_REFRESH_PERIOD_MINUTES });
 });
 

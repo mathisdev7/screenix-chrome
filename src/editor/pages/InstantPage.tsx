@@ -2,6 +2,8 @@ import { IconDownload, IconHome, IconLink, IconMoon, IconPencil, IconSun, IconTr
 import { useEffect, useState } from "react";
 import { saveVideoFile } from "@/export/saveVideo";
 import { deleteProject, getProject, putProject } from "@/shared/db";
+import { reportExportSaved } from "@/shared/funnel";
+import { readLicense } from "@/shared/license";
 import { countExport } from "@/shared/rating";
 import type { ProjectId, ProjectRecord } from "@/shared/types";
 import { LicenseStatus } from "../components/LicenseStatus";
@@ -50,6 +52,7 @@ function InstantView({ initialProject, onHome, onEdit }: { initialProject: Proje
     const result = await saveVideoFile(ready.video, fileNameFor(project.name, "mp4")).catch(() => null);
     if (result?.status !== "saved") return;
     await countExport();
+    void readLicense().then((license) => reportExportSaved(license === null));
     await promptRatingIfDue();
   };
 

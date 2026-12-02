@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { reportFunnelStep } from "@/shared/funnel";
 import { LICENSE_DASHBOARD_URL, LICENSE_PRICING_URL, licenseDisconnectUrl, onLicenseChanged, readLicense, refreshLicense, TERMS_URL, type License } from "@/shared/license";
 
 export interface LicenseState {
@@ -29,6 +30,7 @@ export function useLicense(): LicenseState {
 }
 
 export function openLicensePricing() {
+  void reportFunnelStep("extension_upgrade_clicked");
   void chrome.tabs.create({ url: LICENSE_PRICING_URL });
 }
 
@@ -52,7 +54,11 @@ function setLicenseDialogOpen(open: boolean) {
   for (const listener of dialogListeners) listener();
 }
 
-export const openLicenseDialog = () => setLicenseDialogOpen(true);
+export function openLicenseDialog() {
+  void reportFunnelStep("extension_license_dialog_opened");
+  setLicenseDialogOpen(true);
+}
+
 export const closeLicenseDialog = () => setLicenseDialogOpen(false);
 
 function subscribeToLicenseDialog(listener: () => void) {

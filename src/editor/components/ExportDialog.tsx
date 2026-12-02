@@ -9,6 +9,7 @@ import type { ProjectMedia } from "@/render/projectMedia";
 import { TimeMap } from "@/render/timeMap";
 import { ActionButton, SegmentedControl } from "./controls";
 import { currentLicense, type License } from "@/shared/license";
+import { reportExportSaved } from "@/shared/funnel";
 import { countExport } from "@/shared/rating";
 import type { ProjectShare } from "@/shared/types";
 import { openLicenseDialog, openLicensePricing } from "../hooks/useLicense";
@@ -84,7 +85,7 @@ interface RenderTiming {
 type ExportState =
   | { status: "idle" }
   | { status: "exporting"; progress: number }
-  | { status: "done"; video: EncodedVideo; fileName: string; save: SaveState | null; timing: RenderTiming }
+  | { status: "done"; video: EncodedVideo; fileName: string; save: SaveState | null; timing: RenderTiming; watermarked: boolean }
   | { status: "error"; message: string };
 
 function errorMessage(error: unknown): string {
@@ -201,9 +202,9 @@ export function ExportDialog({ open, onOpenChange, media, inputs, license, onSha
       };
       rememberExport(media.project.id, inputs.settings, video, watermarked);
       const fileName = fileNameFor(media.project.name, video.extension);
-      if (intent === "save") await save(video, fileName, timing);
+      if (intent === "save") await save(video, fileName, timing, watermarked);
       else {
-        setState({ status: "done", video, fileName, save: null, timing });
+        setState({ status: "done", video, fileName, save: null, timing, watermarked });
         await shareLink.share(video);
       }
     } catch (error) {
@@ -215,12 +216,15 @@ export function ExportDialog({ open, onOpenChange, media, inputs, license, onSha
     }
   };
 
-  const save = async (video: EncodedVideo, fileName: string, timing: RenderTiming) => {
-    setState({ status: "done", video, fileName, save: { status: "saving" }, timing });
+  const save = async (video: EncodedVideo, fileName: string, timing: RenderTiming, watermarked: boolean) => {
+    setState({ status: "done", video, fileName, save: { status: "saving" }, timing, watermarked });
     let result: SaveState;
     try {
       result = await saveVideoFile(video.blob, fileName);
-      if (result.status === "saved") await countExport();
+      if (result.status === "saved") {
+        await countExport();
+        void reportExportSaved(watermarked);
+      }
     } catch (error) {
       result = { status: "failed", message: errorMessage(error) };
     }
@@ -310,7 +314,7 @@ export function ExportDialog({ open, onOpenChange, media, inputs, license, onSha
             {uploading && <ActionButton variant="danger" onClick={shareLink.reset}>Cancel upload</ActionButton>}
             {state.status === "done" && !uploading && (
               <>
-                <ActionButton disabled={state.save?.status === "saving"} onClick={() => void save(state.video, state.fileName, state.timing)}>
+                <ActionButton disabled={state.save?.status === "saving"} onClick={() => void save(state.video, state.fileName, state.timing, state.watermarked)}>
                   {state.save ? "Save again" : "Save"}
                 </ActionButton>
                 {shareLink.state.status === "shared" ? (

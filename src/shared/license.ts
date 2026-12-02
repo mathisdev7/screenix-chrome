@@ -1,3 +1,4 @@
+import { reportFunnelStep } from "./funnel";
 import { LICENSE_PUBLIC_KEY_SPKI } from "./licensePublicKey";
 import { SCREENIX_ORIGIN } from "./screenixOrigin";
 
@@ -117,7 +118,9 @@ export async function activateLicenseKey(licenseKey: string): Promise<License> {
   if (!response.ok || !body.token) {
     throw new LicenseActivationError(body.error ?? "This license key couldn't be activated.", body.code ?? null, body.licenseId ?? null);
   }
-  return storeLicenseToken(body.token, licenseKey.trim().slice(-KEY_HINT_LENGTH).toUpperCase());
+  const license = await storeLicenseToken(body.token, licenseKey.trim().slice(-KEY_HINT_LENGTH).toUpperCase());
+  void reportFunnelStep("extension_license_activated");
+  return license;
 }
 
 export function licenseDisconnectUrl(licenseId: string | null): string {
