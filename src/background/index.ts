@@ -11,6 +11,7 @@ import { readCameraBubbleStyle } from "@/shared/cameraBubbleStyle";
 import { cameraPageUrl, issueCameraPageToken, revokeCameraPageToken } from "@/shared/cameraPage";
 import { COUNTDOWN_PORT_NAME, type CountdownCamera } from "@/shared/countdown";
 import { reportFunnelStep } from "@/shared/funnel";
+import { countUsage } from "@/shared/usage";
 import { readInstantStatus, writeInstantStatus } from "@/shared/instant";
 import { activateLicenseKey, LicenseActivationError, readLicense, refreshLicense } from "@/shared/license";
 import { SCREENIX_ORIGIN } from "@/shared/screenixOrigin";
@@ -119,6 +120,7 @@ async function stopRecording() {
     throw error;
   });
   void reportFunnelStep("extension_recorded");
+  void countUsage({ kind: "recording", seconds: project.duration });
   if (!finished.isInstant) {
     await setStatus({ state: "idle" });
     await chrome.tabs.create({ url: chrome.runtime.getURL(`editor.html?project=${project.id}`) });

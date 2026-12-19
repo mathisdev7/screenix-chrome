@@ -6,6 +6,7 @@ import { reportExportSaved } from "@/shared/funnel";
 import { readLicense } from "@/shared/license";
 import { countExport } from "@/shared/rating";
 import type { ProjectId, ProjectRecord } from "@/shared/types";
+import { countUsage } from "@/shared/usage";
 import { LicenseStatus } from "../components/LicenseStatus";
 import { promptRatingIfDue } from "../components/RatingDialog";
 import { ShareStatus } from "../components/ShareStatus";
@@ -52,7 +53,10 @@ function InstantView({ initialProject, onHome, onEdit }: { initialProject: Proje
     const result = await saveVideoFile(ready.video, fileNameFor(project.name, "mp4")).catch(() => null);
     if (result?.status !== "saved") return;
     await countExport();
-    void readLicense().then((license) => reportExportSaved(license === null));
+    void readLicense().then((license) => {
+      void reportExportSaved(license === null);
+      void countUsage({ kind: "export", watermarked: license === null });
+    });
     await promptRatingIfDue();
   };
 

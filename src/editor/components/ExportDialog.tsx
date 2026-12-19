@@ -12,6 +12,7 @@ import { currentLicense, type License } from "@/shared/license";
 import { reportExportSaved } from "@/shared/funnel";
 import { countExport } from "@/shared/rating";
 import type { ProjectShare } from "@/shared/types";
+import { countUsage } from "@/shared/usage";
 import { openLicenseDialog, openLicensePricing } from "../hooks/useLicense";
 import { useProgressWindow } from "../hooks/useProgressWindow";
 import { isSharing, useShareLink } from "../hooks/useShareLink";
@@ -224,6 +225,7 @@ export function ExportDialog({ open, onOpenChange, media, inputs, license, onSha
       if (result.status === "saved") {
         await countExport();
         void reportExportSaved(watermarked);
+        void countUsage({ kind: "export", watermarked });
       }
     } catch (error) {
       result = { status: "failed", message: errorMessage(error) };

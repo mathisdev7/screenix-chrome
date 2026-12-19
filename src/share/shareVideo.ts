@@ -1,6 +1,7 @@
 import { currentLicenseToken } from "@/shared/license";
 import type { ProjectShare } from "@/shared/types";
 import { SCREENIX_ORIGIN } from "@/shared/screenixOrigin";
+import { countUsage } from "@/shared/usage";
 
 const CREATE_URL = `${SCREENIX_ORIGIN}/api/chrome/share/create-upload`;
 const CONFIRM_URL = `${SCREENIX_ORIGIN}/api/chrome/share/confirm`;
@@ -102,6 +103,7 @@ export async function shareVideo({ video, thumbnail, title, durationSeconds, onP
   }
 
   const confirmed = await postJson<{ shareUrl?: string }>(CONFIRM_URL, token, { shareId: created.shareId }, signal);
+  void countUsage({ kind: "share" });
   return { id: created.shareId, url: confirmed.shareUrl ?? created.shareUrl ?? "" };
 }
 

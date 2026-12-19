@@ -1,6 +1,7 @@
 import { reportFunnelStep } from "./funnel";
 import { LICENSE_PUBLIC_KEY_SPKI } from "./licensePublicKey";
 import { SCREENIX_ORIGIN } from "./screenixOrigin";
+import { readUsage } from "./usage";
 
 export const LICENSE_PRICING_URL = `${SCREENIX_ORIGIN}/chrome/pricing`;
 export const LICENSE_DASHBOARD_URL = `${SCREENIX_ORIGIN}/dashboard/licenses`;
@@ -88,6 +89,14 @@ async function verifiedLicense(token: string, keyHint: string | null): Promise<L
   return { email: claims.email, expiresAt: claims.exp * 1000, keyHint };
 }
 
+async function postWithToken(url: string, token: string): Promise<Response | null> {
+  return fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ usage: await readUsage() }),
+  }).catch(() => null);
+}
+
 async function readStoredLicense(): Promise<StoredLicense | null> {
   const stored = await chrome.storage.local.get(STORAGE_KEY);
   return (stored[STORAGE_KEY] as StoredLicense | undefined) ?? null;
@@ -111,7 +120,7 @@ export async function activateLicenseKey(licenseKey: string): Promise<License> {
   const response = await fetch(ACTIVATE_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ licenseKey: licenseKey.trim(), installId: await installId() }),
+    body: JSON.stringify({ licenseKey: licenseKey.trim(), installId: await installId(), usage: await readUsage() }),
   }).catch(() => null);
   if (!response) throw new Error("Couldn't reach Screenix. Check your connection and try again.");
   const body = (await response.json().catch(() => ({}))) as { token?: string; error?: string; code?: string; licenseId?: string };
@@ -131,7 +140,7 @@ export function licenseDisconnectUrl(licenseId: string | null): string {
 export async function deactivateLicense(): Promise<void> {
   const stored = await readStoredLicense();
   if (!stored) return;
-  const response = await fetch(DEACTIVATE_URL, { method: "POST", headers: { Authorization: `Bearer ${stored.token}` } }).catch(() => null);
+  const response = await postWithToken(DEACTIVATE_URL, stored.token);
   if (!response) throw new Error("Couldn't reach Screenix. Check your connection and try again.");
   await chrome.storage.local.remove(STORAGE_KEY);
 }
@@ -148,7 +157,7 @@ export function refreshLicense(): Promise<void> {
 async function refreshStoredLicense(): Promise<void> {
   const stored = await readStoredLicense();
   if (!stored) return;
-  const response = await fetch(REFRESH_URL, { method: "POST", headers: { Authorization: `Bearer ${stored.token}` } }).catch(() => null);
+  const response = await postWithToken(REFRESH_URL, stored.token);
   if (!response) return;
   if (response.status === 401 || response.status === 403) {
     await chrome.storage.local.remove(STORAGE_KEY);
