@@ -29,7 +29,7 @@ import { useEditorShortcuts } from "../hooks/useEditorShortcuts";
 import { useCameraImport } from "../hooks/useCameraImport";
 import { isFullCrop } from "../lib/cropRect";
 import { addZoomClip, autoZoomClips, zoomClipAt } from "../lib/zoomClips";
-import { openLicenseDialog, openLicensePricing, useLicense } from "../hooks/useLicense";
+import { openLicenseDialog, openLicensePricing, useAccess } from "../hooks/useLicense";
 import { useProjectMedia } from "../hooks/useProjectMedia";
 import { useSceneInputs } from "../hooks/useSceneInputs";
 import { useTheme } from "../hooks/useTheme";
@@ -55,8 +55,8 @@ function Editor({ media, onHome }: { media: ProjectMedia; onHome: () => void }) 
   const { settings, update, undo, redo, canUndo, canRedo } = useEditorSettings(project, createAutoZoom);
   const { inputs, captions, reloadWallpaper } = useSceneInputs(media, settings);
   const { theme, toggleTheme } = useTheme();
-  const { license, loading: licenseLoading } = useLicense();
-  const licensed = licenseLoading || license !== null;
+  const access = useAccess();
+  const licensed = access === null || access.kind === "licensed";
   const { trim, speed, cuts } = settings;
   const timeMap = useMemo(() => TimeMap.from(trim, speed, cuts, project.duration), [trim, speed, cuts, project.duration]);
   const clock = usePlaybackClock(timeMap);
@@ -184,6 +184,7 @@ function Editor({ media, onHome }: { media: ProjectMedia; onHome: () => void }) 
         theme={theme}
         onToggleTheme={toggleTheme}
         licensed={licensed}
+        buyLabel={access?.kind === "free" ? "Remove watermark" : "Get a license"}
         onRemoveWatermark={openLicensePricing}
         onEnterLicenseKey={openLicenseDialog}
         shared={Boolean(project.share)}
@@ -230,7 +231,7 @@ function Editor({ media, onHome }: { media: ProjectMedia; onHome: () => void }) 
       {shareDialog?.mode === "share" && inputs && (
         <ShareDialog media={{ ...media, project }} inputs={inputs} onShared={setShare} onClose={() => setShareDialog(null)} />
       )}
-      {inputs && <ExportDialog open={exportOpen} onOpenChange={setExportOpen} media={{ ...media, project }} inputs={inputs} license={license} onShared={setShare} />}
+      {inputs && <ExportDialog open={exportOpen} onOpenChange={setExportOpen} media={{ ...media, project }} inputs={inputs} access={access} onShared={setShare} />}
     </div>
   );
 }

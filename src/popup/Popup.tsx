@@ -1,6 +1,6 @@
 import { IconAlertTriangle, IconMovie } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
-import { useLicense } from "@/editor/hooks/useLicense";
+import { useAccess } from "@/editor/hooks/useLicense";
 import {
   RECORDING_STATUS_KEY,
   readRecordingStatus,
@@ -13,6 +13,7 @@ import { LicenseMenu } from "./LicenseMenu";
 import { RecordingView } from "./RecordingView";
 import { SetupView } from "./SetupView";
 import { StartButton } from "./StartButton";
+import { TrialEnded, TrialWall } from "./TrialGate";
 import { useMediaState } from "./useMediaState";
 
 function useRecordingStatus(): RecordingStatus {
@@ -49,7 +50,7 @@ export function Popup() {
   const status = useRecordingStatus();
   const media = useMediaState();
   const tabWarning = useActiveTabWarning();
-  const { license, loading: licenseLoading } = useLicense();
+  const access = useAccess();
   const [error, setError] = useState<string | null>(null);
 
   const send = async (request: BackgroundRequest) => {
@@ -68,14 +69,18 @@ export function Popup() {
       <header className="mb-3 flex h-7 items-center gap-1.5">
         <img src="/icons/icon-32.png" alt="" className="mr-0.5 size-5" />
         <span className="flex-1 text-[13px] font-semibold">Screenix</span>
-        {!licenseLoading && <LicenseMenu license={license} />}
+        {access && <LicenseMenu access={access} />}
         <a href="/editor.html" target="_blank" title="Recordings" aria-label="Recordings" className="popup-ghost w-7 justify-center px-0">
           <IconMovie size={15} stroke={1.8} />
         </a>
       </header>
 
-      {status.state === "idle" ? (
-        media.state && (
+      {status.state === "idle" && access?.kind === "needsTrial" ? (
+        <TrialWall />
+      ) : status.state === "idle" && access?.kind === "trialEnded" ? (
+        <TrialEnded />
+      ) : status.state === "idle" ? (
+        access && media.state && (
           <div className="space-y-3">
             <SetupView state={media.state} onChange={media.update} />
             {tabWarning && (

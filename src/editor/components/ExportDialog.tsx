@@ -8,7 +8,7 @@ import type { SceneInputs } from "@/render/compositor";
 import type { ProjectMedia } from "@/render/projectMedia";
 import { TimeMap } from "@/render/timeMap";
 import { ActionButton, SegmentedControl } from "./controls";
-import { currentLicense, type License } from "@/shared/license";
+import { currentAccess, exportsWatermarked, type Access } from "@/shared/access";
 import { reportExportSaved } from "@/shared/funnel";
 import { countExport } from "@/shared/rating";
 import type { ProjectShare } from "@/shared/types";
@@ -150,12 +150,12 @@ function WatermarkNotice({ exported }: { exported: boolean }) {
   );
 }
 
-export function ExportDialog({ open, onOpenChange, media, inputs, license, onShared }: {
+export function ExportDialog({ open, onOpenChange, media, inputs, access, onShared }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   media: ProjectMedia;
   inputs: SceneInputs;
-  license: License | null;
+  access: Access | null;
   onShared: (share: ProjectShare) => void;
 }) {
   const [options, setOptions] = useState<ExportOptions>({ resolution: "1080", fps: 60, format: "mp4-h264", encoder: "software" });
@@ -189,7 +189,7 @@ export function ExportDialog({ open, onOpenChange, media, inputs, license, onSha
     abortRef.current = controller;
     setState({ status: "exporting", progress: 0 });
     try {
-      const watermarked = !(await currentLicense());
+      const watermarked = exportsWatermarked(await currentAccess());
       const { result: video, seconds } = await timed(() =>
         exportVideo(media, inputs, options, watermarked, (progress) => {
           setState((current) => (current.status === "exporting" ? { status: "exporting", progress } : current));
@@ -301,10 +301,10 @@ export function ExportDialog({ open, onOpenChange, media, inputs, license, onSha
           {state.status === "done" && state.save && <SaveStatus save={state.save} />}
           <ShareStatus share={shareLink.state} />
           {!shareable && <p className="text-[11px] text-muted-foreground">Share links use MP4 · H.264, so every viewer can play them.</p>}
-          {license ? (
+          {access && !exportsWatermarked(access) ? (
             <p className="flex items-center gap-2 text-[12px] text-muted-foreground">
               <span className="size-1.5 shrink-0 rounded-full bg-[#70b38f]" />
-              <span className="truncate">No watermark · licensed</span>
+              <span className="truncate">{access.kind === "trial" ? "No watermark · free trial" : "No watermark · licensed"}</span>
             </p>
           ) : (
             <WatermarkNotice exported={state.status === "done"} />

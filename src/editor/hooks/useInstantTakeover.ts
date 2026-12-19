@@ -7,7 +7,7 @@ import { loadSceneInputs } from "@/render/sceneInputs";
 import { putAsset } from "@/shared/db";
 import type { ProjectRecord } from "@/shared/types";
 import { INSTANT_POSTER_ASSET_KEY, INSTANT_VIDEO_ASSET_KEY, writeInstantStatus } from "@/shared/instant";
-import { currentLicense } from "@/shared/license";
+import { currentAccess, exportsWatermarked } from "@/shared/access";
 import { sendBackgroundRequest } from "@/shared/messages";
 import { withDefaults } from "@/shared/settings";
 import type { InstantVideoState } from "./useInstantVideo";
@@ -84,7 +84,7 @@ export function useInstantTakeover(instant: InstantVideoState, project: ProjectR
   const projectId = project.id;
 
   const handover = useEffectEvent(async () => ({
-    watermarked: rendering ? instant.watermarked : !(await currentLicense()),
+    watermarked: rendering ? instant.watermarked : exportsWatermarked(await currentAccess()),
     from: rendering ? instant.progress : 0,
   }));
 

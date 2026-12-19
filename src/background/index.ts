@@ -13,8 +13,10 @@ import { COUNTDOWN_PORT_NAME, type CountdownCamera } from "@/shared/countdown";
 import { reportFunnelStep } from "@/shared/funnel";
 import { countUsage } from "@/shared/usage";
 import { readInstantStatus, writeInstantStatus } from "@/shared/instant";
+import { canRecord, readAccess, recordingBlockedReason } from "@/shared/access";
 import { activateLicenseKey, LicenseActivationError, readLicense, refreshLicense } from "@/shared/license";
 import { SCREENIX_ORIGIN } from "@/shared/screenixOrigin";
+import { keepFreeVersionAfterUpdate } from "@/shared/trial";
 import type { ProjectId, ProjectRecord } from "@/shared/types";
 import { Countdown } from "./countdown";
 import { MediaCapture } from "./mediaCapture";
@@ -81,6 +83,8 @@ async function countDown(windowId: number, capture: CaptureSettings, cameraToken
 
 async function startRecording(windowId: number) {
   if (status.state !== "idle") return;
+  const access = await readAccess();
+  if (!canRecord(access)) throw new Error(recordingBlockedReason(access) ?? "Recording isn't available.");
   await setStatus({ state: "starting" });
   let started: RecordingSession | null = null;
   try {
@@ -193,8 +197,9 @@ async function handleRequest(request: BackgroundRequest, sender: chrome.runtime.
 
 void setStatus({ state: "idle" });
 
-chrome.runtime.onInstalled.addListener(({ reason }) => {
+chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
   if (reason === chrome.runtime.OnInstalledReason.INSTALL) void reportFunnelStep("extension_installed");
+  if (reason === chrome.runtime.OnInstalledReason.UPDATE) void keepFreeVersionAfterUpdate(previousVersion);
   void chrome.alarms.create(LICENSE_REFRESH_ALARM, { delayInMinutes: 1, periodInMinutes: LICENSE_REFRESH_PERIOD_MINUTES });
 });
 
@@ -230,6 +235,10 @@ chrome.commands.onCommand.addListener(async (command) => {
   if (command !== "toggle-recording") return;
   if (status.state === "recording" || countdown) {
     await stopRecording();
+    return;
+  }
+  if (!canRecord(await readAccess())) {
+    await chrome.action.openPopup().catch(() => undefined);
     return;
   }
   const window = await chrome.windows.getLastFocused();

@@ -4,7 +4,7 @@ import { readCameraBubbleStyle, type PageCameraBubble } from "@/shared/cameraBub
 import type { TabPoint } from "@/shared/countdown";
 import { addFrame, addPointerBatch, putProject } from "@/shared/db";
 import { INSTANT_HIDPI_LONG_SIDE, instantSettings } from "@/shared/instant";
-import { readLicense } from "@/shared/license";
+import { exportsWatermarked, readAccess } from "@/shared/access";
 import type { InstantRenderRequest, PointerPortMessage, TrackerControlMessage } from "@/shared/messages";
 import type { CapturedPointerSample, PageVisit, PointerSample, ProjectId, ProjectRecord, TabSegment } from "@/shared/types";
 import { MediaCapture } from "./mediaCapture";
@@ -89,7 +89,7 @@ export class RecordingSession {
     if (this.isInstant) {
       this.instant = {
         settings: instantSettings(this.capture.instantLook, this.capture.instantStyle),
-        watermarked: (await readLicense()) === null,
+        watermarked: exportsWatermarked(await readAccess()),
         autoZoom: this.capture.instantZoom,
       };
     }

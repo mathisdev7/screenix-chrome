@@ -5,6 +5,9 @@ const SENT_STEPS_KEY = "funnelStepsSent";
 
 export type FunnelStep =
   | "extension_installed"
+  | "extension_trial_wall_shown"
+  | "extension_trial_started"
+  | "extension_trial_ended"
   | "extension_recorded"
   | "extension_exported_watermarked"
   | "extension_exported_clean"

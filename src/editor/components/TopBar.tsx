@@ -59,7 +59,7 @@ export function ProjectTitle({ name, onRename }: { name: string; onRename: (name
   );
 }
 
-export function TopBar({ projectName, onRename, onHome, onUndo, onRedo, canUndo, canRedo, theme, onToggleTheme, licensed, onRemoveWatermark, onEnterLicenseKey, shared, onShare, onExport }: {
+export function TopBar({ projectName, onRename, onHome, onUndo, onRedo, canUndo, canRedo, theme, onToggleTheme, licensed, buyLabel, onRemoveWatermark, onEnterLicenseKey, shared, onShare, onExport }: {
   projectName: string;
   onRename: (name: string) => void;
   onHome: () => void;
@@ -70,6 +70,7 @@ export function TopBar({ projectName, onRename, onHome, onUndo, onRedo, canUndo,
   theme: Theme;
   onToggleTheme: () => void;
   licensed: boolean;
+  buyLabel: string;
   onRemoveWatermark: () => void;
   onEnterLicenseKey: () => void;
   shared: boolean;
@@ -106,7 +107,7 @@ export function TopBar({ projectName, onRename, onHome, onUndo, onRedo, canUndo,
               onClick={onRemoveWatermark}
               className="flex h-7 items-center whitespace-nowrap rounded-lg border px-3 text-xs text-foreground transition-colors hover:bg-accent/70"
             >
-              Remove watermark
+              {buyLabel}
             </button>
           </>
         )}

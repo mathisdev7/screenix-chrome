@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { saveVideoFile } from "@/export/saveVideo";
 import { deleteProject, getProject, putProject } from "@/shared/db";
 import { reportExportSaved } from "@/shared/funnel";
-import { readLicense } from "@/shared/license";
+import { exportsWatermarked, readAccess } from "@/shared/access";
 import { countExport } from "@/shared/rating";
 import type { ProjectId, ProjectRecord } from "@/shared/types";
 import { countUsage } from "@/shared/usage";
@@ -53,9 +53,9 @@ function InstantView({ initialProject, onHome, onEdit }: { initialProject: Proje
     const result = await saveVideoFile(ready.video, fileNameFor(project.name, "mp4")).catch(() => null);
     if (result?.status !== "saved") return;
     await countExport();
-    void readLicense().then((license) => {
-      void reportExportSaved(license === null);
-      void countUsage({ kind: "export", watermarked: license === null });
+    void readAccess().then((access) => {
+      void reportExportSaved(exportsWatermarked(access));
+      void countUsage({ kind: "export", watermarked: exportsWatermarked(access) });
     });
     await promptRatingIfDue();
   };
