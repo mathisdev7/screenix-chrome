@@ -16,7 +16,7 @@ import { readInstantStatus, writeInstantStatus } from "@/shared/instant";
 import { canRecord, readAccess, recordingBlockedReason } from "@/shared/access";
 import { activateLicenseKey, LicenseActivationError, readLicense, refreshLicense } from "@/shared/license";
 import { SCREENIX_ORIGIN } from "@/shared/screenixOrigin";
-import { keepFreeVersionAfterUpdate } from "@/shared/trial";
+import { keepFreeVersionAfterUpdate, reportTrialUsage } from "@/shared/trial";
 import type { ProjectId, ProjectRecord } from "@/shared/types";
 import { Countdown } from "./countdown";
 import { MediaCapture } from "./mediaCapture";
@@ -124,7 +124,7 @@ async function stopRecording() {
     throw error;
   });
   void reportFunnelStep("extension_recorded");
-  void countUsage({ kind: "recording", seconds: project.duration });
+  void countUsage({ kind: "recording", seconds: project.duration }).then(reportTrialUsage);
   if (!finished.isInstant) {
     await setStatus({ state: "idle" });
     await chrome.tabs.create({ url: chrome.runtime.getURL(`editor.html?project=${project.id}`) });
@@ -204,7 +204,9 @@ chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === LICENSE_REFRESH_ALARM) void refreshLicense();
+  if (alarm.name !== LICENSE_REFRESH_ALARM) return;
+  void refreshLicense();
+  void reportTrialUsage();
 });
 
 chrome.runtime.onMessage.addListener((request: BackgroundRequest, sender, sendResponse) => {

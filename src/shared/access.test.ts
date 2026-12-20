@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { accessFrom, canRecord, exportsWatermarked, recordingBlockedReason, trialDaysLeft } from "./access";
 import type { License } from "./license";
-import { isOlderVersion } from "./trial";
+import { isOlderVersion, shouldReportTrialUsage } from "./trial";
 
 const NOW = Date.parse("2027-01-10T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -63,5 +63,20 @@ describe("isOlderVersion", () => {
     expect(isOlderVersion("0.14.0", "0.14.0")).toBe(false);
     expect(isOlderVersion("0.14.1", "0.14.0")).toBe(false);
     expect(isOlderVersion("1.0", "0.14.0")).toBe(false);
+  });
+});
+
+describe("shouldReportTrialUsage", () => {
+  const day = 24 * 60 * 60 * 1000;
+  const trial = { email: "a@example.com", endsAt: 10 * day };
+
+  test("reports during the trial and for 60 days after it ends", () => {
+    expect(shouldReportTrialUsage(trial, 3 * day)).toBe(true);
+    expect(shouldReportTrialUsage(trial, 69 * day)).toBe(true);
+    expect(shouldReportTrialUsage(trial, 71 * day)).toBe(false);
+  });
+
+  test("reports nothing without a trial", () => {
+    expect(shouldReportTrialUsage(null, 3 * day)).toBe(false);
   });
 });

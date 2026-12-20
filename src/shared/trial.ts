@@ -1,10 +1,13 @@
 import { reportFunnelStep } from "./funnel";
 import { SCREENIX_ORIGIN } from "./screenixOrigin";
 import { installId, verifiedClaims } from "./screenixToken";
+import { readUsage } from "./usage";
 
 const TRIAL_KEY = "trial";
 const LEGACY_FREE_KEY = "legacyFree";
 const START_URL = `${SCREENIX_ORIGIN}/api/chrome/trial/start`;
+const USAGE_URL = `${SCREENIX_ORIGIN}/api/chrome/trial/usage`;
+const USAGE_REPORT_GRACE_MS = 60 * 24 * 60 * 60 * 1000;
 export const TRIAL_VERSION = "0.14.0";
 export const TRIAL_STORAGE_KEYS = [TRIAL_KEY, LEGACY_FREE_KEY] as const;
 
@@ -21,9 +24,13 @@ export class TrialStartError extends Error {
 
 export const TRIAL_HAS_LICENSE = "has_license";
 
-export async function readTrial(): Promise<Trial | null> {
+async function readTrialToken(): Promise<string | null> {
   const stored = await chrome.storage.local.get(TRIAL_KEY);
-  const token = (stored[TRIAL_KEY] as { token?: string } | undefined)?.token;
+  return (stored[TRIAL_KEY] as { token?: string } | undefined)?.token ?? null;
+}
+
+export async function readTrial(): Promise<Trial | null> {
+  const token = await readTrialToken();
   if (!token) return null;
   const claims = await verifiedClaims(token, "chrome-trial").catch(() => null);
   return claims && { email: claims.email, endsAt: claims.exp * 1000 };
@@ -43,7 +50,33 @@ export async function startTrial(email: string): Promise<Trial> {
   if (!claims) throw new TrialStartError("The trial couldn't be started. Try again.", null);
   await chrome.storage.local.set({ [TRIAL_KEY]: { token: body.token } });
   void reportFunnelStep("extension_trial_started");
+  void reportTrialUsage();
   return { email: claims.email, endsAt: claims.exp * 1000 };
+}
+
+export function shouldReportTrialUsage(trial: Trial | null, now: number): boolean {
+  return trial !== null && now < trial.endsAt + USAGE_REPORT_GRACE_MS;
+}
+
+let reportInFlight: Promise<void> | null = null;
+
+export function reportTrialUsage(): Promise<void> {
+  reportInFlight ??= sendTrialUsage().finally(() => {
+    reportInFlight = null;
+  });
+  return reportInFlight;
+}
+
+async function sendTrialUsage(): Promise<void> {
+  const [token, trial] = await Promise.all([readTrialToken(), readTrial()]);
+  if (!token || !shouldReportTrialUsage(trial, Date.now())) return;
+  const { recordings, firstUsedAt, lastUsedAt } = await readUsage();
+  await fetch(USAGE_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ recordings, firstUsedAt, lastUsedAt }),
+    credentials: "omit",
+  }).catch(() => null);
 }
 
 export async function isLegacyFree(): Promise<boolean> {

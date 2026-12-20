@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { onAccessChanged, readAccess, type Access } from "@/shared/access";
 import { reportFunnelStep } from "@/shared/funnel";
 import { LICENSE_DASHBOARD_URL, LICENSE_PRICING_URL, licenseDisconnectUrl, onLicenseChanged, readLicense, refreshLicense, TERMS_URL, type License } from "@/shared/license";
+import { reportTrialUsage } from "@/shared/trial";
 
 export interface LicenseState {
   license: License | null;
@@ -43,6 +44,7 @@ export function useAccess(): Access | null {
     load();
     const unsubscribe = onAccessChanged(load);
     void refreshLicense();
+    void reportTrialUsage();
     return () => {
       active = false;
       unsubscribe();
