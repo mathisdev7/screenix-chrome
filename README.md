@@ -76,7 +76,7 @@ bun run test:e2e
 
 Screenix for Chrome is open source under the [GNU Affero General Public License v3.0](LICENSE). You can read, build, change and share the code under its terms. If you distribute a modified version, you must release its source under the AGPLv3 as well.
 
-The Screenix build on the Chrome Web Store is free for personal use. Exports carry a small Screenix watermark until a license key is entered. Commercial use (client work, product demos, courses, anything done for a business) needs a paid [Screenix license](https://screenix.studio/chrome/pricing), which also removes the watermark.
+The Screenix build on the Chrome Web Store starts with a 7-day free trial. Exports carry a small Screenix watermark until a license key is entered. Commercial use (client work, product demos, courses, anything done for a business) needs a paid [Screenix license](https://screenix.studio/chrome/pricing), which also removes the watermark.
 
 If you want to use the code in a product without the AGPLv3's obligations, write to [mathis@screenix.studio](mailto:mathis@screenix.studio) about a commercial license.
 

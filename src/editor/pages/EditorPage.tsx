@@ -4,6 +4,7 @@ import { croppedSize } from "@/render/geometry";
 import { TimeMap } from "@/render/timeMap";
 import type { ProjectMedia } from "@/render/projectMedia";
 import { CUSTOM_WALLPAPER, CUSTOM_WALLPAPER_ASSET_KEY } from "@/render/wallpapers";
+import { buyLabel } from "@/shared/access";
 import { putAsset } from "@/shared/db";
 import type { TranscriptWord } from "@/shared/captions";
 import type { ZoomClip } from "@/shared/settings";
@@ -184,7 +185,7 @@ function Editor({ media, onHome }: { media: ProjectMedia; onHome: () => void }) 
         theme={theme}
         onToggleTheme={toggleTheme}
         licensed={licensed}
-        buyLabel={access?.kind === "free" ? "Remove watermark" : "Get a license"}
+        buyLabel={access ? buyLabel(access) : "Get a license"}
         onRemoveWatermark={openLicensePricing}
         onEnterLicenseKey={openLicenseDialog}
         shared={Boolean(project.share)}

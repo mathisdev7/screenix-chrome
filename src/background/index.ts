@@ -16,7 +16,7 @@ import { readInstantStatus, writeInstantStatus } from "@/shared/instant";
 import { canRecord, readAccess, recordingBlockedReason } from "@/shared/access";
 import { activateLicenseKey, LicenseActivationError, readLicense, refreshLicense } from "@/shared/license";
 import { SCREENIX_ORIGIN } from "@/shared/screenixOrigin";
-import { keepFreeVersionAfterUpdate, reportTrialUsage } from "@/shared/trial";
+import { keepFreeVersionAfterUpdate, keepTrialCleanAfterUpdate, reportTrialUsage } from "@/shared/trial";
 import type { ProjectId, ProjectRecord } from "@/shared/types";
 import { Countdown } from "./countdown";
 import { MediaCapture } from "./mediaCapture";
@@ -199,7 +199,10 @@ void setStatus({ state: "idle" });
 
 chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
   if (reason === chrome.runtime.OnInstalledReason.INSTALL) void reportFunnelStep("extension_installed");
-  if (reason === chrome.runtime.OnInstalledReason.UPDATE) void keepFreeVersionAfterUpdate(previousVersion);
+  if (reason === chrome.runtime.OnInstalledReason.UPDATE) {
+    void keepFreeVersionAfterUpdate(previousVersion);
+    void keepTrialCleanAfterUpdate(previousVersion);
+  }
   void chrome.alarms.create(LICENSE_REFRESH_ALARM, { delayInMinutes: 1, periodInMinutes: LICENSE_REFRESH_PERIOD_MINUTES });
 });
 

@@ -1,24 +1,39 @@
 import { describe, expect, test } from "bun:test";
-import { accessFrom, canRecord, exportsWatermarked, recordingBlockedReason, trialDaysLeft } from "./access";
+import { accessFrom, buyLabel, canRecord, exportsWatermarked, recordingBlockedReason, trialDaysLeft } from "./access";
 import type { License } from "./license";
 import { isOlderVersion, shouldReportTrialUsage } from "./trial";
 
 const NOW = Date.parse("2027-01-10T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
 const license: License = { email: "maker@example.com", expiresAt: NOW + 30 * DAY, keyHint: "ABCD" };
-const activeTrial = { email: "maker@example.com", endsAt: NOW + 3 * DAY };
-const endedTrial = { email: "maker@example.com", endsAt: NOW - DAY };
+const activeTrial = { email: "maker@example.com", endsAt: NOW + 3 * DAY, clean: false };
+const endedTrial = { email: "maker@example.com", endsAt: NOW - DAY, clean: false };
 
 describe("accessFrom", () => {
   test("a license wins over everything", () => {
     expect(accessFrom({ license, trial: endedTrial, legacyFree: false }, NOW).kind).toBe("licensed");
   });
 
-  test("a running trial records without a watermark", () => {
-    const access = accessFrom({ license: null, trial: activeTrial, legacyFree: true }, NOW);
-    expect(access.kind).toBe("trial");
-    expect(canRecord(access)).toBe(true);
-    expect(exportsWatermarked(access)).toBe(false);
+  test("a running trial records with a watermark", () => {
+    for (const legacyFree of [false, true]) {
+      const access = accessFrom({ license: null, trial: activeTrial, legacyFree }, NOW);
+      expect(access.kind).toBe("trial");
+      expect(canRecord(access)).toBe(true);
+      expect(exportsWatermarked(access)).toBe(true);
+      expect(buyLabel(access)).toBe("Remove watermark");
+    }
+  });
+
+  test("a trial promised clean exports keeps them until it ends", () => {
+    const trial = { ...activeTrial, clean: true };
+    const running = accessFrom({ license: null, trial, legacyFree: false }, NOW);
+    expect(exportsWatermarked(running)).toBe(false);
+    expect(buyLabel(running)).toBe("Get a license");
+    expect(exportsWatermarked(accessFrom({ license: null, trial, legacyFree: false }, trial.endsAt))).toBe(true);
+  });
+
+  test("a license during a trial removes the watermark", () => {
+    expect(exportsWatermarked(accessFrom({ license, trial: activeTrial, legacyFree: false }, NOW))).toBe(false);
   });
 
   test("installs from before the trial keep recording with a watermark", () => {
@@ -50,9 +65,9 @@ describe("accessFrom", () => {
 
 describe("trialDaysLeft", () => {
   test("rounds up to whole days and never shows zero", () => {
-    expect(trialDaysLeft({ email: "", endsAt: NOW + 7 * DAY }, NOW)).toBe(7);
-    expect(trialDaysLeft({ email: "", endsAt: NOW + 6 * DAY + 1 }, NOW)).toBe(7);
-    expect(trialDaysLeft({ email: "", endsAt: NOW + 1000 }, NOW)).toBe(1);
+    expect(trialDaysLeft({ email: "", endsAt: NOW + 7 * DAY, clean: false }, NOW)).toBe(7);
+    expect(trialDaysLeft({ email: "", endsAt: NOW + 6 * DAY + 1, clean: false }, NOW)).toBe(7);
+    expect(trialDaysLeft({ email: "", endsAt: NOW + 1000, clean: false }, NOW)).toBe(1);
   });
 });
 
@@ -68,7 +83,7 @@ describe("isOlderVersion", () => {
 
 describe("shouldReportTrialUsage", () => {
   const day = 24 * 60 * 60 * 1000;
-  const trial = { email: "a@example.com", endsAt: 10 * day };
+  const trial = { email: "a@example.com", endsAt: 10 * day, clean: false };
 
   test("reports during the trial and for 60 days after it ends", () => {
     expect(shouldReportTrialUsage(trial, 3 * day)).toBe(true);

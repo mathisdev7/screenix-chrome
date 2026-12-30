@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { trialDaysLeft, type Access } from "@/shared/access";
+import { buyLabel, exportsWatermarked, trialDaysLeft, type Access } from "@/shared/access";
 import { openLicenseDialog, openLicensePricing, useAccess } from "../hooks/useLicense";
 
 function statusText(access: Access): string {
@@ -8,7 +8,7 @@ function statusText(access: Access): string {
       return "Licensed · no watermark";
     case "trial": {
       const days = trialDaysLeft(access.trial);
-      return `Free trial · ${days} ${days === 1 ? "day" : "days"} left · no watermark`;
+      return `Free trial · ${days} ${days === 1 ? "day" : "days"} left · ${exportsWatermarked(access) ? "exports have a watermark" : "no watermark"}`;
     }
     case "free":
       return "Free · exports have a watermark";
@@ -32,12 +32,12 @@ export function LicenseStatus() {
         onClick={openLicenseDialog}
         className="flex h-7 max-w-[320px] items-center gap-2 rounded-lg border px-3 text-xs transition-colors hover:bg-accent/70"
       >
-        <span className={clsx("size-1.5 shrink-0 rounded-full", licensed || access.kind === "trial" ? "bg-[#70b38f]" : "bg-[#d9a45a]")} />
+        <span className={clsx("size-1.5 shrink-0 rounded-full", exportsWatermarked(access) ? "bg-[#d9a45a]" : "bg-[#70b38f]")} />
         <span className="truncate">{statusText(access)}</span>
       </button>
       {!licensed && (
         <button type="button" onClick={openLicensePricing} className="gold-button flex h-7 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-xs">
-          {access.kind === "free" ? "Remove watermark" : "Get a license"}
+          {buyLabel(access)}
         </button>
       )}
     </div>

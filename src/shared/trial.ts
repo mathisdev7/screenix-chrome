@@ -5,15 +5,18 @@ import { readUsage } from "./usage";
 
 const TRIAL_KEY = "trial";
 const LEGACY_FREE_KEY = "legacyFree";
+const CLEAN_TRIAL_KEY = "cleanTrial";
 const START_URL = `${SCREENIX_ORIGIN}/api/chrome/trial/start`;
 const USAGE_URL = `${SCREENIX_ORIGIN}/api/chrome/trial/usage`;
 const USAGE_REPORT_GRACE_MS = 60 * 24 * 60 * 60 * 1000;
 export const TRIAL_VERSION = "0.14.0";
-export const TRIAL_STORAGE_KEYS = [TRIAL_KEY, LEGACY_FREE_KEY] as const;
+export const WATERMARKED_TRIAL_VERSION = "0.16.0";
+export const TRIAL_STORAGE_KEYS = [TRIAL_KEY, LEGACY_FREE_KEY, CLEAN_TRIAL_KEY] as const;
 
 export interface Trial {
   email: string;
   endsAt: number;
+  clean: boolean;
 }
 
 export class TrialStartError extends Error {
@@ -29,14 +32,19 @@ async function readTrialToken(): Promise<string | null> {
   return (stored[TRIAL_KEY] as { token?: string } | undefined)?.token ?? null;
 }
 
+async function isCleanTrial(): Promise<boolean> {
+  const stored = await chrome.storage.local.get(CLEAN_TRIAL_KEY);
+  return stored[CLEAN_TRIAL_KEY] === true;
+}
+
 export async function readTrial(): Promise<Trial | null> {
   const token = await readTrialToken();
   if (!token) return null;
-  const claims = await verifiedClaims(token, "chrome-trial").catch(() => null);
-  return claims && { email: claims.email, endsAt: claims.exp * 1000 };
+  const [claims, clean] = await Promise.all([verifiedClaims(token, "chrome-trial").catch(() => null), isCleanTrial()]);
+  return claims && { email: claims.email, endsAt: claims.exp * 1000, clean };
 }
 
-export async function startTrial(email: string): Promise<Trial> {
+export async function startTrial(email: string): Promise<void> {
   const response = await fetch(START_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -51,7 +59,6 @@ export async function startTrial(email: string): Promise<Trial> {
   await chrome.storage.local.set({ [TRIAL_KEY]: { token: body.token } });
   void reportFunnelStep("extension_trial_started");
   void reportTrialUsage();
-  return { email: claims.email, endsAt: claims.exp * 1000 };
 }
 
 export function shouldReportTrialUsage(trial: Trial | null, now: number): boolean {
@@ -97,5 +104,11 @@ export function isOlderVersion(version: string, than: string): boolean {
 export async function keepFreeVersionAfterUpdate(previousVersion: string | undefined): Promise<void> {
   if (previousVersion && isOlderVersion(previousVersion, TRIAL_VERSION)) {
     await chrome.storage.local.set({ [LEGACY_FREE_KEY]: true });
+  }
+}
+
+export async function keepTrialCleanAfterUpdate(previousVersion: string | undefined): Promise<void> {
+  if (previousVersion && isOlderVersion(previousVersion, WATERMARKED_TRIAL_VERSION) && (await readTrialToken())) {
+    await chrome.storage.local.set({ [CLEAN_TRIAL_KEY]: true });
   }
 }

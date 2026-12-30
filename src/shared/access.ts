@@ -34,7 +34,12 @@ export function canRecord(access: Access): boolean {
 }
 
 export function exportsWatermarked(access: Access): boolean {
-  return access.kind !== "licensed" && access.kind !== "trial";
+  if (access.kind === "trial") return !access.trial.clean;
+  return access.kind !== "licensed";
+}
+
+export function buyLabel(access: Access): string {
+  return canRecord(access) && exportsWatermarked(access) ? "Remove watermark" : "Get a license";
 }
 
 export function trialDaysLeft(trial: Trial, now = Date.now()): number {

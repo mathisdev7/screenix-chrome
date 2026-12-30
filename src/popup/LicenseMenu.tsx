@@ -2,7 +2,7 @@ import { Menu } from "@base-ui/react/menu";
 import { IconChevronDown, IconKey } from "@tabler/icons-react";
 import clsx from "clsx";
 import { openLicensePricing } from "@/editor/hooks/useLicense";
-import { trialDaysLeft, type Access } from "@/shared/access";
+import { buyLabel, exportsWatermarked, trialDaysLeft, type Access } from "@/shared/access";
 
 const LICENSE_PAGE = "/editor.html?license=1";
 
@@ -26,7 +26,7 @@ function trialEndDate(endsAt: number): string {
 }
 
 export function LicenseMenu({ access }: { access: Access }) {
-  const clean = access.kind === "licensed" || access.kind === "trial";
+  const clean = !exportsWatermarked(access);
 
   return (
     <Menu.Root>
@@ -50,7 +50,7 @@ export function LicenseMenu({ access }: { access: Access }) {
               <>
                 {access.kind === "trial" && <div className="popup-menu-label truncate">Trial ends {trialEndDate(access.trial.endsAt)}</div>}
                 <Menu.Item onClick={openLicensePricing} className="popup-menu-item popup-menu-gold">
-                  {access.kind === "free" ? "Remove watermark" : "Get a license"}
+                  {buyLabel(access)}
                 </Menu.Item>
                 <Menu.LinkItem href={LICENSE_PAGE} target="_blank" className="popup-menu-item text-muted-foreground!">
                   <IconKey size={13} stroke={1.8} />

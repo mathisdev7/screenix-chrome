@@ -42,7 +42,7 @@ export function TrialWall() {
     <section className="space-y-3">
       <div className="space-y-1 px-0.5">
         <h1 className="text-[15px] font-semibold">Start your 7-day free trial</h1>
-        <p className="text-[12px] leading-snug text-muted-foreground">Every feature, no watermark. No card needed.</p>
+        <p className="text-[12px] leading-snug text-muted-foreground">Every feature. Exports have a small watermark. No card needed.</p>
       </div>
       <form onSubmit={(event) => void submit(event)} className="space-y-2">
         <input
